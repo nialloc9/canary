@@ -7,7 +7,7 @@ SCRIPT := ./git.sh
 help:
 	@echo "Dev"
 	@echo "  make up                              # start the dev stack"
-	@echo "  make down                            # stop and wipe the dev stack (DB + upload/)"
+	@echo "  make down                            # stop the dev stack"
 	@echo ""
 	@echo "Gitflow Make Targets"
 	@echo "  make feature NAME=my-feature        # create feature/<name> from develop"
@@ -21,8 +21,7 @@ up:
 	docker compose --env-file .env.dev up -d --build
 
 down:
-	docker compose down -v
-	rm -rf backend/upload/*
+	docker compose down
 
 feature:
 	@if [[ -z "$(NAME)" ]]; then echo "Error: NAME is required. Example: make feature NAME=my-feature"; exit 1; fi

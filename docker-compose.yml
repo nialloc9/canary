@@ -21,27 +21,16 @@ services:
     env_file: .env.dev
     volumes:
       - ./backend:/app        # hot-reload
-      - ./terraform:/app/terraform:ro
-      - ./dbt:/app/dbt:ro
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
-
-  frontend:
-    build:
-      context: ./frontend
-      target: dev
-    environment:
-      VITE_PROXY_TARGET: http://backend:8000
-    volumes:
-      - ./frontend:/app        # hot-reload
-      - /app/node_modules
-    ports:
-      - "5173:5173"
-    depends_on:
-      - backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/server')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   init:
     image: python:3.12-slim

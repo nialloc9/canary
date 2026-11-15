@@ -1,19 +1,9 @@
-"""Import every model module so `Base.metadata` is fully populated —
-required for Alembic autogenerate to see the whole schema."""
-from app.models.user import Account, User, RefreshToken
-from app.models.project import Project, CiCd, GitHubRepo
-from app.models.stack import Stack, StackStateBackend
-from app.models.conversation import Conversation, Message
+from app.models.account import Account
+from app.models.aws_connection import AWSConnection
+from app.models.base import Base
+from app.models.github_repo import GitHubRepo
+from app.models.revoked_token import RevokedToken
+from app.models.snowflake_connection import SnowflakeConnection
+from app.models.user import User, UserRole
 
-__all__ = [
-    "Account",
-    "User",
-    "RefreshToken",
-    "Project",
-    "CiCd",
-    "GitHubRepo",
-    "Stack",
-    "StackStateBackend",
-    "Conversation",
-    "Message",
-]
+__all__ = ["Account", "AWSConnection", "Base", "GitHubRepo", "RevokedToken", "SnowflakeConnection", "User", "UserRole"]

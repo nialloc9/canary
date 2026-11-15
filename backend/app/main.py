@@ -1,43 +1,31 @@
-from contextlib import asynccontextmanager
+import asyncio
+import logging
+
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.core.config import get_settings
-from app.core.database import db
-from app.api.routes import chat, health, github, auth, stacks, projects, users, org, dbt, data_classifications
+from app import db
+from app.routes import auth_router, aws_router, github_router, snowflake_router
 
-settings = get_settings()
+logger = logging.getLogger(__name__)
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Schema is managed by Alembic migrations (run before the process starts —
-    # see the Dockerfile CMD), not by create_all().
-    yield
-    await db.dispose()
+app = FastAPI()
+app.include_router(auth_router)
+app.include_router(aws_router)
+app.include_router(github_router)
+app.include_router(snowflake_router)
 
 
-app = FastAPI(
-    title=settings.app_name,
-    debug=settings.debug,
-    lifespan=lifespan,
-)
+@app.get("/health/server", status_code=200)
+def health_server() -> dict[str, str]:
+    return {"status": "ok"}
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
-app.include_router(health.router)
-app.include_router(auth.router, prefix=settings.api_prefix)
-app.include_router(chat.router, prefix=settings.api_prefix)
-app.include_router(github.router, prefix=settings.api_prefix)
-app.include_router(stacks.router, prefix=settings.api_prefix)
-app.include_router(projects.router, prefix=settings.api_prefix)
-app.include_router(users.router, prefix=settings.api_prefix)
-app.include_router(org.router, prefix=settings.api_prefix)
-app.include_router(dbt.router, prefix=settings.api_prefix)
-app.include_router(data_classifications.router, prefix=settings.api_prefix)
+@app.get("/health/db", status_code=200)
+async def health_db():
+    try:
+        await asyncio.wait_for(db.ping(), timeout=5)
+    except Exception:
+        logger.exception("Database health check failed")
+        return JSONResponse(status_code=503, content={"status": "unavailable"})
+    return {"status": "ok"}
